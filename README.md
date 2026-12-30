@@ -8,6 +8,8 @@ Tap a category to get a suggestion. Hold to lock it. You can also use a timer.
 
 The app has 20 categories. The Superheroes category gives a superhero name and 3 words about the power.
 
+The Improv games section has search and game descriptions. It has 8 sample categories with video, steps and a sample script. It also has 474 games from [Improv Encyclopedia](https://improvencyclopedia.org/), grouped by the encyclopedia categories. The sample games include Pillars and Story Spine. The encyclopedia data comes from `scripts/scrape-improv-encyclopedia.py` and is saved in `src/data/encyclopediaGames.json`.
+
 Live site: https://pleabargain.github.io/improv-inspiration-engine/
 
 ## Run locally

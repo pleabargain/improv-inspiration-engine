@@ -13,6 +13,32 @@ import {
   saveSelectedCategories,
 } from './game.js';
 import { IMPROV_GAME_CATEGORIES } from './improvGames.js';
+import { ENCYCLOPEDIA_CATEGORIES, ENCYCLOPEDIA_GAMES } from './encyclopediaGames.js';
+
+const ALL_GAME_CATEGORIES = [...IMPROV_GAME_CATEGORIES, ...ENCYCLOPEDIA_CATEGORIES];
+
+function snippet(text, max = 150) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
+}
+
+function getSearchResults(query) {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const seen = new Set();
+  const results = [];
+  for (const category of ALL_GAME_CATEGORIES) {
+    for (const game of category.games) {
+      const key = game.name.toLowerCase();
+      if (seen.has(key)) continue;
+      if (game.name.toLowerCase().includes(q) || String(game.desc || '').toLowerCase().includes(q)) {
+        seen.add(key);
+        results.push({ categoryId: category.id, categoryName: category.name, game });
+      }
+    }
+  }
+  return results;
+}
 
 const HOLD_MS = 500;
 const STEP_AMOUNTS = [-30, -10, -5, 5, 10, 30];
@@ -151,6 +177,7 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [gameCategoryId, setGameCategoryId] = useState(null);
   const [openGameName, setOpenGameName] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const [timerMenuOpen, setTimerMenuOpen] = useState(false);
   const [soundOn, setSoundOn] = useState(() => soundEnabled);
 
@@ -504,6 +531,7 @@ export default function App() {
     setHelpOpen(false);
     setGameCategoryId(null);
     setOpenGameName(null);
+    setSearchQuery('');
     setPickerMessage('');
     if (timed) setTimerRunning(true);
   }
@@ -523,6 +551,7 @@ export default function App() {
   function openGames() {
     setGameCategoryId(null);
     setOpenGameName(null);
+    setSearchQuery('');
     setGamesOpen(true);
   }
 
@@ -597,12 +626,14 @@ export default function App() {
       : 'Hold a category to lock it';
 
   const selectedGameCategory = gameCategoryId
-    ? IMPROV_GAME_CATEGORIES.find((category) => category.id === gameCategoryId) || null
+    ? ALL_GAME_CATEGORIES.find((category) => category.id === gameCategoryId) || null
     : null;
   const selectedGame =
     selectedGameCategory && openGameName
       ? selectedGameCategory.games.find((game) => game.name === openGameName) || null
       : null;
+  const trimmedQuery = searchQuery.trim();
+  const searchResults = trimmedQuery ? getSearchResults(trimmedQuery) : [];
 
   const wordHint = timed
     ? 'Next suggestion when the timer ends'
@@ -902,7 +933,7 @@ export default function App() {
                   </span>
                   <span className="sound-toggle-label">
                     <span className="sound-toggle-title">Improv games</span>
-                    <span className="sound-toggle-state">{IMPROV_GAME_CATEGORIES.length} categories</span>
+                    <span className="sound-toggle-state">{ALL_GAME_CATEGORIES.length} categories</span>
                   </span>
                   <span className="games-open-arrow" aria-hidden="true">
                     ›
@@ -1047,7 +1078,8 @@ export default function App() {
                   <ul className="game-steps help-list">
                     <li className="game-step">
                       Tap the menu icon in the top left corner, then tap Improv games. Pick a
-                      category and a game to see a video, the steps and a sample play script.
+                      category and a game to see a video, the steps and a sample play script. Use
+                      the search box to find any game by name or word.
                     </li>
                   </ul>
                 </section>
@@ -1102,53 +1134,72 @@ export default function App() {
               <div className="games-body" ref={gamesBodyRef}>
                 {selectedGame && selectedGameCategory ? (
                   <div className="game-detail">
-                    <p className="games-intro">{selectedGame.desc}</p>
+                    <p className="games-intro game-detail-desc">{selectedGame.desc}</p>
 
-                    <div className="game-video-wrap">
-                      <iframe
-                        className="game-video"
-                        src={`https://www.youtube.com/embed/${selectedGame.video.id}`}
-                        title={`${selectedGame.name} video: ${selectedGame.video.title}`}
-                        loading="lazy"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                        allowFullScreen
-                        referrerPolicy="strict-origin-when-cross-origin"
-                      />
-                    </div>
-                    <p className="game-video-caption">
-                      Video: {selectedGame.video.title}
-                    </p>
-                    <a
-                      className="game-video-link"
-                      href={`https://www.youtube.com/watch?v=${selectedGame.video.id}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Open this video on YouTube
-                    </a>
+                    {selectedGame.video && (
+                      <>
+                        <div className="game-video-wrap">
+                          <iframe
+                            className="game-video"
+                            src={`https://www.youtube.com/embed/${selectedGame.video.id}`}
+                            title={`${selectedGame.name} video: ${selectedGame.video.title}`}
+                            loading="lazy"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                            allowFullScreen
+                            referrerPolicy="strict-origin-when-cross-origin"
+                          />
+                        </div>
+                        <p className="game-video-caption">
+                          Video: {selectedGame.video.title}
+                        </p>
+                        <a
+                          className="game-video-link"
+                          href={`https://www.youtube.com/watch?v=${selectedGame.video.id}`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Open this video on YouTube
+                        </a>
+                      </>
+                    )}
 
-                    <section className="game-section">
-                      <h3 className="game-section-title">How to play</h3>
-                      <ol className="game-steps">
-                        {selectedGame.steps.map((step, index) => (
-                          <li key={index} className="game-step">
-                            {step}
-                          </li>
-                        ))}
-                      </ol>
-                    </section>
+                    {selectedGame.steps && selectedGame.steps.length > 0 && (
+                      <section className="game-section">
+                        <h3 className="game-section-title">How to play</h3>
+                        <ol className="game-steps">
+                          {selectedGame.steps.map((step, index) => (
+                            <li key={index} className="game-step">
+                              {step}
+                            </li>
+                          ))}
+                        </ol>
+                      </section>
+                    )}
 
-                    <section className="game-section">
-                      <h3 className="game-section-title">Sample play script</h3>
-                      <div className="script-list">
-                        {selectedGame.script.map((entry, index) => (
-                          <p key={index} className="script-line">
-                            <span className="script-who">{entry.who}</span>
-                            <span className="script-text">{entry.line}</span>
-                          </p>
-                        ))}
-                      </div>
-                    </section>
+                    {selectedGame.script && selectedGame.script.length > 0 && (
+                      <section className="game-section">
+                        <h3 className="game-section-title">Sample play script</h3>
+                        <div className="script-list">
+                          {selectedGame.script.map((entry, index) => (
+                            <p key={index} className="script-line">
+                              <span className="script-who">{entry.who}</span>
+                              <span className="script-text">{entry.line}</span>
+                            </p>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+
+                    {selectedGame.url && (
+                      <a
+                        className="game-video-link"
+                        href={selectedGame.url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Read this game on Improv Encyclopedia
+                      </a>
+                    )}
 
                     <button
                       type="button"
@@ -1175,7 +1226,7 @@ export default function App() {
                             </span>
                             <span className="game-copy">
                               <span className="game-name">{game.name}</span>
-                              <span className="game-desc">{game.desc}</span>
+                              <span className="game-desc">{snippet(game.desc, 160)}</span>
                             </span>
                             <span className="game-open-arrow" aria-hidden="true">
                               ›
@@ -1194,25 +1245,98 @@ export default function App() {
                   </>
                 ) : (
                   <>
-                    <p className="games-intro">
-                      Pick a category to see {IMPROV_GAME_CATEGORIES[0].games.length} sample
-                      games. Try them at a rehearsal or a jam.
-                    </p>
-                    <div className="games-grid">
-                      {IMPROV_GAME_CATEGORIES.map((category) => (
+                    <div className="games-search">
+                      <input
+                        type="search"
+                        value={searchQuery}
+                        onChange={(event) => setSearchQuery(event.target.value)}
+                        placeholder="Search all games..."
+                        aria-label="Search improv games"
+                      />
+                      {searchQuery && (
                         <button
-                          key={category.id}
                           type="button"
-                          className="games-tile"
-                          onClick={() => setGameCategoryId(category.id)}
+                          className="games-search-clear"
+                          onClick={() => setSearchQuery('')}
+                          aria-label="Clear search"
                         >
-                          <span className="games-tile-name">{category.name}</span>
-                          <span className="games-tile-meta">
-                            {category.games.length} games
-                          </span>
+                          ×
                         </button>
-                      ))}
+                      )}
                     </div>
+
+                    {trimmedQuery ? (
+                      <>
+                        <p className="games-intro">
+                          {searchResults.length === 0
+                            ? `No games match "${trimmedQuery}".`
+                            : `${searchResults.length} game${searchResults.length === 1 ? '' : 's'} match "${trimmedQuery}".`}
+                        </p>
+                        <ol className="game-list">
+                          {searchResults.map(({ categoryId, categoryName, game }, index) => (
+                            <li key={`${categoryId}-${game.name}`}>
+                              <button
+                                type="button"
+                                className="game-card"
+                                onClick={() => openGame(categoryId, game.name)}
+                                aria-label={`${game.name}, ${categoryName}. Open the description.`}
+                              >
+                                <span className="game-number" aria-hidden="true">
+                                  {index + 1}
+                                </span>
+                                <span className="game-copy">
+                                  <span className="game-name">{game.name}</span>
+                                  <span className="game-category-tag">{categoryName}</span>
+                                  <span className="game-desc">{snippet(game.desc)}</span>
+                                </span>
+                                <span className="game-open-arrow" aria-hidden="true">
+                                  ›
+                                </span>
+                              </button>
+                            </li>
+                          ))}
+                        </ol>
+                      </>
+                    ) : (
+                      <>
+                        <p className="games-intro">
+                          Pick a category to see games. Try them at a rehearsal or a jam.
+                        </p>
+                        <div className="games-grid">
+                          {IMPROV_GAME_CATEGORIES.map((category) => (
+                            <button
+                              key={category.id}
+                              type="button"
+                              className="games-tile"
+                              onClick={() => setGameCategoryId(category.id)}
+                            >
+                              <span className="games-tile-name">{category.name}</span>
+                              <span className="games-tile-meta">
+                                {category.games.length} games
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                        <p className="games-group-title">
+                          Improv Encyclopedia · {ENCYCLOPEDIA_GAMES.length} games
+                        </p>
+                        <div className="games-grid">
+                          {ENCYCLOPEDIA_CATEGORIES.map((category) => (
+                            <button
+                              key={category.id}
+                              type="button"
+                              className="games-tile"
+                              onClick={() => setGameCategoryId(category.id)}
+                            >
+                              <span className="games-tile-name">{category.name}</span>
+                              <span className="games-tile-meta">
+                                {category.games.length} games
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
                   </>
                 )}
               </div>
