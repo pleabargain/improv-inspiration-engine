@@ -1,5 +1,6 @@
 import { WORDS } from './data/words.js';
 import { PEOPLE } from './data/people.js';
+import { SUPERHEROES } from './data/superheroes.js';
 
 // Category order and defaults come from Assets/MainScene.unity (ButtonListPopulate.Categories).
 export const CATEGORIES = [
@@ -22,6 +23,7 @@ export const CATEGORIES = [
   { id: 'Name', icon: 'name', kind: 'name' },
   { id: 'Famous', icon: 'famous', kind: 'people' },
   { id: 'Mime', icon: 'mime', kind: 'simple', source: 'Mime' },
+  { id: 'Superheroes', icon: 'superheroes', kind: 'superhero' },
 ];
 
 export const CATEGORY_BY_ID = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
@@ -71,6 +73,8 @@ function initialPoolFor(category) {
         adj: makePool(WORDS.Adjective),
         name: makePool(WORDS.Name),
       };
+    case 'superhero':
+      return { main: makePool(SUPERHEROES) };
     case 'people':
       // Two pools with the same size. The picker alternates between them, so the
       // famous and infamous counts stay at 50/50.
@@ -165,6 +169,8 @@ export function generateWord(categoryId, pools) {
       const name = take(pool.name);
       return upperFirst(`${adj1}, ${adj2} ${name}`);
     }
+    case 'superhero':
+      return take(pool.main);
     case 'people': {
       const type = pool.next;
       pool.next = type === 'famous' ? 'infamous' : 'famous';
