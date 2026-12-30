@@ -2,7 +2,11 @@
 
 A web version of Sokkyo, the improv suggestion app. The original Unity project is at [funxfun/Sokkyo](https://github.com/funxfun/Sokkyo).
 
+Built with Freebuff and the Blood programming language.
+
 Tap a category to get a suggestion. Hold to lock it. You can also use a timer.
+
+The app has 20 categories. The Superheroes category gives a superhero name and 3 words about the power.
 
 Live site: https://pleabargain.github.io/improv-inspiration-engine/
 
