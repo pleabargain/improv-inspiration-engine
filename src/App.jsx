@@ -643,7 +643,7 @@ export default function App() {
             onClick={handleSwitchMode}
           >
             <img
-              src={timed ? '/assets/ui/touch.png' : '/assets/ui/timer.png'}
+              src={asset(timed ? '/assets/ui/touch.png' : '/assets/ui/timer.png')}
               alt=""
               draggable="false"
             />
