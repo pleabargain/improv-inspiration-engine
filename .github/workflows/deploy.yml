@@ -26,7 +26,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: Add missing source files
         env:
-          SOURCE_ARCHIVE: https://sokkyo-web-clone-d3dw8r.freebuff.site/sokkyo-source.tar.gz
+          SOURCE_ARCHIVE: https://sokkyo-web-clone-d3dw8r.freebuff.site/assets/sokkyo-source.tar.gz
         run: |
           if [ ! -f package.json ]; then
             curl -fsSL "$SOURCE_ARCHIVE" -o /tmp/sokkyo-source.tar.gz
