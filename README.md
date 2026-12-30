@@ -1,8 +1,10 @@
-# Sokkyo Web
+# Improv Inspiration Engine
 
 A web version of Sokkyo, the improv suggestion app. The original Unity project is at [funxfun/Sokkyo](https://github.com/funxfun/Sokkyo).
 
 Tap a category to get a suggestion. Hold to lock it. You can also use a timer.
+
+Live site: https://pleabargain.github.io/improv-inspiration-engine/
 
 ## Run locally
 
@@ -19,7 +21,7 @@ Open http://localhost:3000.
 npm run build
 ```
 
-The output is in `dist/`. Set `SOKKYO_BASE` to serve the site from a subpath. For example, `SOKKYO_BASE=/sokkyo-web/ npm run build`.
+The output is in `dist/`. Set `SOKKYO_BASE` to serve the site from a subpath. For example, `SOKKYO_BASE=/improv-inspiration-engine/ npm run build`.
 
 ## Deploy
 
