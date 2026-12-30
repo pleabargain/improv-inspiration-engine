@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      refresh_source:
+        description: Overwrite source files from the archive
+        default: '0'
 
 permissions:
   contents: write
@@ -24,15 +28,18 @@ jobs:
       - name: Add missing source files
         env:
           SOURCE_ARCHIVE: https://sokkyo-web-clone-d3dw8r.freebuff.site/assets/sokkyo-source.tar.gz
+          REFRESH_SOURCE: ${{ github.event.inputs.refresh_source }}
         run: |
-          if [ ! -f package.json ]; then
+          if [ ! -f package.json ] || [ "$REFRESH_SOURCE" = "1" ]; then
             curl -fsSL "$SOURCE_ARCHIVE" -o /tmp/sokkyo-source.tar.gz
             tar -xzf /tmp/sokkyo-source.tar.gz -C .
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add -A
-            git commit -m "Add Sokkyo web source"
-            git push
+            if ! git diff --cached --quiet; then
+              git commit -m "Add Sokkyo web source"
+              git push
+            fi
           fi
       - uses: actions/setup-node@v4
         with:
