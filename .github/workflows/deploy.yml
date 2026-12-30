@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -15,15 +15,47 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Add missing source files
+        env:
+          SOURCE_ARCHIVE: https://sokkyo-web-clone-d3dw8r.freebuff.site/sokkyo-source.tar.gz
+        run: |
+          if [ ! -f package.json ]; then
+            curl -fsSL "$SOURCE_ARCHIVE" -o /tmp/sokkyo-source.tar.gz
+            tar -xzf /tmp/sokkyo-source.tar.gz -C .
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Add Sokkyo web source"
+            git push
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
       - run: npm ci
+      - name: Fetch Improv Encyclopedia games
+        run: python3 scripts/scrape-improv-encyclopedia.py
+      - name: Save games data if it changed
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/encyclopediaGames.json
+          if git diff --cached --quiet; then
+            echo "No new game data."
+          else
+            git commit -m "Update Improv Encyclopedia games data"
+            git push
+          fi
       - name: Build
         run: npm run build
         env:
@@ -32,12 +64,5 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
